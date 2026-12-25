@@ -1,0 +1,44 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Ôn từ vựng</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0f1720;color:#e8eef4;font:16px/1.45 system-ui,"Noto Sans JP","Noto Sans",sans-serif}
+#app{height:100%;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+h1{font-size:17px;margin:4px 0;text-align:center}.mu{color:#8fa3b5}.sm{font-size:13px}.c{text-align:center}
+.bar{height:6px;background:#1f2b38;border-radius:3px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;background:#7c8cff;width:0}
+.stage{flex:1;display:flex;flex-direction:column;min-height:0}
+.card{flex:1;min-height:0;background:#17212c;border:1px solid #2c3b4b;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;overflow:auto;cursor:pointer;white-space:pre-wrap}
+.card .w{font-size:34px;font-weight:600}.card .p{color:#8fa3b5;margin-top:6px}.card .m{font-size:22px}.card .e{margin-top:12px;color:#b9c7d4;font-size:16px}
+.row{display:flex;gap:8px;margin-top:10px}.btn{flex:1;border:1px solid #2c3b4b;background:#1f2b38;color:#e8eef4;border-radius:12px;padding:14px 8px;font:inherit;font-size:16px}
+.btn.ok{background:#14532d;border-color:#166534}.btn.no{background:#7f1d1d;border-color:#991b1b}.btn.pri{background:#7c8cff;color:#fff;border-color:#7c8cff}
+.opt{display:block;width:100%;text-align:left;margin-top:8px;padding:14px;border:1px solid #2c3b4b;background:#17212c;color:#e8eef4;border-radius:12px;font:inherit;white-space:pre-wrap}
+.opt.good{background:#14532d;border-color:#22c55e}.opt.bad{background:#7f1d1d;border-color:#ef4444}
+.q{background:#17212c;border:1px solid #2c3b4b;border-radius:16px;padding:20px;text-align:center}.q .w{font-size:32px;font-weight:600}
+.full{margin:auto;text-align:center;padding:20px}.full .big{font-size:48px}
+</style></head><body><div id="app"></div>
+<script>
+const $app=document.getElementById('app');let D=null,off=0;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const now=()=>Date.now()+off;
+function full(big,t,s){$app.innerHTML=`<div class="full"><div class="big">${big}</div><h1>${t}</h1><p class="mu">${s||''}</p></div>`}
+async function unpack(tok){const pre=tok[0],b=tok.slice(1).replace(/-/g,'+').replace(/_/g,'/');const bin=atob(b+'='.repeat((4-b.length%4)%4));const u=Uint8Array.from(bin,c=>c.charCodeAt(0));let buf=u;
+ if(pre==='z'){const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(u);w.close();buf=new Uint8Array(await new Response(ds.readable).arrayBuffer())}
+ return JSON.parse(new TextDecoder().decode(buf))}
+async function sync(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{method:'HEAD',cache:'no-store'});const d=r.headers.get('date');if(d){const t=Date.parse(d);if(t)off=t-Date.now()}}catch(e){}}
+function alive(){if(now()>D.x){full('🔒','Link đã hết hạn','Hãy xin chủ bộ học một link mới.');return false}return true}
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let Q=[],I=0,done=0,bad=0,flip=false,ans=null,total=0;
+function left(){const ms=D.x-now();if(ms<=0)return'';const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000);return h>=24?Math.floor(h/24)+' ngày '+(h%24)+' giờ':h+' giờ '+m+' phút'}
+function head(){return `<h1>${esc(D.t)}</h1><div class="mu sm c">Còn ${left()} · ${done}/${total} đã thuộc</div><div class="bar"><i style="width:${total?done/total*100:0}%"></i></div>`}
+function draw(){if(!alive())return;if(I>=Q.length){full('🎉','Hoàn thành','Bạn đã thuộc '+total+' từ.');$app.innerHTML+=`<div class="row"><button class="btn pri" onclick="start()">Học lại</button></div>`;return}
+ const c=Q[I];
+ if(D.m==='quiz'){const pool=D.c.filter(x=>x.m&&x.m!==c.m);const o=shuf([c,...shuf(pool).slice(0,3)]);
+  $app.innerHTML=head()+`<div class="stage"><div class="q"><div class="w">${esc(c.w)}</div>${c.p?`<div class="mu">${esc(c.p)}</div>`:''}</div><div id="ops">${o.map((x,i)=>`<button class="opt" data-i="${i}">${esc(x.m||'—')}</button>`).join('')}</div></div>`;
+  document.querySelectorAll('.opt').forEach((b,i)=>b.onclick=()=>{if(ans!==null)return;ans=1;const ok=o[i]===c;b.classList.add(ok?'good':'bad');if(!ok)document.querySelectorAll('.opt').forEach((x,j)=>{if(o[j]===c)x.classList.add('good')});
+   setTimeout(()=>{ans=null;if(ok){done++}else{Q.push(c)}I++;draw()},ok?600:1500)})}
+ else{$app.innerHTML=head()+`<div class="stage"><div class="card" id="cd">${flip?`<div><div class="m">${esc(c.m||'')}</div>${c.e?`<div class="e">${esc(c.e)}</div>`:''}</div>`:`<div><div class="w">${esc(c.w)}</div>${c.p?`<div class="p">${esc(c.p)}</div>`:''}</div>`}</div><div class="row"><button class="btn no" id="b0">Chưa thuộc</button><button class="btn ok" id="b1">Thuộc</button></div></div>`;
+  document.getElementById('cd').onclick=()=>{flip=!flip;draw()};
+  document.getElementById('b1').onclick=()=>{flip=false;done++;I++;draw()};document.getElementById('b0').onclick=()=>{flip=false;Q.push(c);I++;draw()}}}
+function start(){Q=shuf(D.c);I=0;done=0;total=Q.length;flip=false;ans=null;draw()}
+(async()=>{try{const tok=location.hash.slice(1);if(!tok)return full('❔','Không có nội dung','Link thiếu dữ liệu.');
+ D=await unpack(tok);await sync();if(!D||!D.c||!D.x)throw 0;if(!alive())return;document.title=D.t||'Ôn từ vựng';start();setInterval(()=>{if(now()>D.x)alive()},30000)}catch(e){full('⚠️','Link không hợp lệ','Hãy xin chủ bộ học gửi lại link.')}})();
+</script></body></html>
